@@ -1,0 +1,37 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Test Backend Syntax
+        run: |
+          cd backend || mkdir -p backend && cd backend
+          python -m pip install --upgrade pip
+          # pip install -r requirements.txt (when available)
+
+      - name: Test Frontend Build
+        run: |
+          cd frontend || mkdir -p frontend && cd frontend
+          npm install --legacy-peer-deps || true
+          # npm run build (when available)

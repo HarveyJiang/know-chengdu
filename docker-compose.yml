@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: know-chengdu-web
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=https://cd.2020224.xyz/api
+    networks:
+      - know-chengdu-net
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: know-chengdu-api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql+pymysql://user:password@mysql:3306/know_chengdu
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - know-chengdu-net
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: know-chengdu-worker
+    restart: always
+    command: celery -A app.worker.celery_app worker --loglevel=info
+    environment:
+      - DATABASE_URL=mysql+pymysql://user:password@mysql:3306/know_chengdu
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - know-chengdu-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: know-chengdu-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: know_chengdu
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - know-chengdu-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: know-chengdu-redis
+    restart: always
+    volumes:
+      - redis_data:/data
+    networks:
+      - know-chengdu-net
+
+networks:
+  know-chengdu-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  redis_data:
